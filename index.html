@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e211f">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="radio">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>radio</title>
+<style>
+/* VOICE everyday: the desktop radio, made for a phone
+   IDEA the desktop app itself: dark case, blue LCD readout, square keys
+   PICTURE the LCD (station, song, status) drawn large at the top
+   COLOUR case #1e211f, keys #2f3430, LCD #162330 with pale blue ink, active blue #5ab7f6
+   TYPE system UI text; monospace only for the LCD status line, as on the desktop
+   LAYOUT one column everywhere: LCD, keys, stations; 520px wide and centred on a computer */
+:root{color-scheme:dark;--case:#1e211f;--key:#2f3430;--key-hi:#3b413c;--edge:#4f574f;--line:#3a413b;--lcd:#162330;--bar:#294762;--lcd-ink:#dbe9f2;--lcd-quiet:#9fbccb;--ink:#e6eae2;--quiet:#a7aea5;--active:#5ab7f6;--bad:#ffb4a8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--case);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.lcd{position:relative;background:var(--lcd);border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px #0c151e,0 1px 0 #3b413c}
+.lcd::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+.bar{display:flex;align-items:center;gap:12px;background:var(--bar);padding:9px 14px}
+.bar b{flex:1;font-size:16px;color:var(--lcd-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{flex:none;font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--lcd-ink)}
+.song{margin:16px 14px 6px;font-size:23px;line-height:1.22;font-weight:500;color:var(--lcd-ink);height:2.44em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.song.dim{color:var(--lcd-quiet);font-weight:400}
+.status{margin:0 14px 14px;font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--lcd-quiet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.bad{color:var(--bad)}
+.keys{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.key{height:60px;border-radius:14px;background:var(--key);border:1px solid var(--edge);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.key svg{width:28px;height:28px}
+.key:active{background:var(--key-hi)}
+.key.on,.key[aria-pressed=true]{color:var(--active)}
+.key:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--active);outline-offset:2px}
+.hint{margin:-4px 2px 0;font-size:14px;color:var(--quiet)}
+.vol{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--quiet)}
+.vol svg{width:22px;height:22px;flex:none}
+input[type=range]{flex:1;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--active) var(--p,50%),#55605a var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#f2f4f0;border:0}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#55605a}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--active)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#f2f4f0;border:0}
+.panel{background:var(--key);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.head{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line)}
+.head h2{flex:1;margin:0;font-size:17px;font-weight:600}
+.seg{display:flex;background:var(--case);border-radius:10px;padding:2px}
+.seg button{border:0;background:none;color:var(--quiet);font-size:14px;height:36px;padding:0 10px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--key-hi);color:var(--ink)}
+.icon{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;display:grid;place-items:center;cursor:pointer;color:var(--quiet)}
+.icon svg{width:22px;height:22px}
+.icon.add{color:var(--active)}
+.list{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.cur{background:#283029}
+.pick{flex:1;display:flex;align-items:baseline;gap:12px;min-height:52px;padding:14px 4px 14px 14px;border:0;background:none;text-align:left;cursor:pointer}
+.pick .t{flex:none;min-width:4.7em;font-size:13px;color:var(--quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pick .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.cur .n{color:var(--active)}
+.ask{display:flex;align-items:center;gap:6px;padding-right:8px;font-size:14px;color:var(--quiet)}
+.empty{padding:20px 16px;color:var(--quiet);display:grid;gap:12px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--edge);background:var(--case);font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.go{background:var(--active);border-color:var(--active);color:#06131d;font-weight:600}
+.btn.no{background:#5b2a24;border-color:#874036}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.foot{display:flex;justify-content:center}
+.foot .btn{background:none}
+.note{margin:0;text-align:center;font-size:14px;color:var(--quiet)}
+dialog{width:min(520px,calc(100% - 24px));max-height:calc(100% - 32px);padding:0;border:1px solid var(--edge);border-radius:18px;background:var(--key);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(5,8,7,.6)}
+.sheet{display:grid;gap:12px;padding:20px}
+.sheet h3{margin:8px 0 0;font-size:19px;line-height:1.2}
+.sheet h3:first-child{margin-top:0}
+.sheet p{margin:0;color:var(--quiet)}
+.sheet p b{color:var(--ink);font-weight:600}
+.field{width:100%;font:inherit;font-size:16px;line-height:1.4;background:var(--case);color:var(--ink);border:1px solid var(--edge);border-radius:12px;padding:12px}
+textarea.field{min-height:110px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.acts .grow{flex:1}
+.msg{min-height:1.4em;font-size:15px;color:var(--quiet)}
+.msg.bad{color:var(--bad)}
+.msg.ok{color:#a8e6b8}
+.qr{justify-self:center;background:#fff;border-radius:14px;padding:10px;line-height:0}
+.qr img{width:min(240px,62vw);height:auto;image-rendering:pixelated}
+.implist{margin:0;padding:0 0 0 18px;max-height:40vh;overflow:auto;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,8px);background:var(--bar);color:var(--lcd-ink);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;width:max-content;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="lcd" aria-label="Now playing">
+    <div class="bar"><b id="name">radio</b><span class="count" id="count"></span></div>
+    <div class="song dim" id="song" aria-live="polite"></div>
+    <div class="status" id="status" aria-live="polite">READY</div>
+  </section>
+  <div class="keys">
+    <button class="key" id="play" type="button" aria-label="Play"></button>
+    <button class="key" id="next" type="button" aria-label="Next station"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5.5v13l9.5-6.5zM16 5.5h2.5v13H16z"/></svg></button>
+    <button class="key" id="shuffle" type="button" aria-label="Shuffle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3c4.5 0 6.5 10 11 10h3M3 17h3c1.7 0 3-1.4 4-3.3M13.9 9.3C15 7.6 16.1 7 17.5 7H20M17 4l3 3-3 3M17 14l3 3-3 3"/></svg></button>
+  </div>
+  <p class="hint" id="hint" hidden></p>
+  <label class="vol" id="volRow" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg><input type="range" id="vol" min="0" max="100" step="1" aria-label="Volume"></label>
+  <section class="panel" aria-label="Stations">
+    <div class="head">
+      <h2>Stations</h2>
+      <div class="seg" role="group" aria-label="Sort by"><button type="button" id="sortNew" aria-pressed="true">Newest</button><button type="button" id="sortPop" aria-pressed="false">Popular</button></div>
+      <button class="icon add" id="addBtn" type="button" aria-label="Add station"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <ul class="list" id="list"></ul>
+  </section>
+  <div class="foot"><button class="btn" id="ioBtn" type="button">Import, send or back up stations</button></div>
+  <p class="note" id="install" hidden>To keep it on your Home Screen: tap Share, then Add to Home Screen.</p>
+</main>
+
+<dialog id="addDlg">
+  <form class="sheet" id="addForm" novalidate>
+    <h3>Add a station</h3>
+    <input class="field" id="addUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://" aria-label="Stream link">
+    <p class="msg" id="addMsg"></p>
+    <div class="acts"><button class="btn" type="button" id="pasteBtn">Paste</button><span class="grow"></span><button class="btn" type="button" data-close>Cancel</button><button class="btn go" type="submit">Add</button></div>
+  </form>
+</dialog>
+
+<dialog id="ioDlg">
+  <div class="sheet">
+    <h3>Bring stations from the desktop app</h3>
+    <p>Choose its <b>stations.xml</b> file, which sits next to radio.exe. Or paste that file's text, a list of links, or a send link.</p>
+    <label class="btn go" for="file">Choose stations.xml</label>
+    <input type="file" id="file" accept=".xml,text/xml,application/xml,text/plain" hidden>
+    <textarea class="field" id="pasteBox" placeholder="Paste here" aria-label="Stations to import"></textarea>
+    <div class="acts"><button class="btn" type="button" id="importText">Add pasted stations</button></div>
+    <p class="msg" id="ioMsg"></p>
+    <h3>Send them to your iPhone</h3>
+    <p>On a computer, after importing: show the code and scan it with the iPhone camera. The stations travel inside the link; nothing is uploaded anywhere.</p>
+    <div class="acts"><button class="btn" type="button" id="qrBtn">Show code</button><button class="btn" type="button" id="copyLink">Copy link</button></div>
+    <div class="qr" id="qr" hidden></div>
+    <p class="msg" id="sendMsg"></p>
+    <h3>Back up</h3>
+    <p>Saves a stations.xml that the desktop app can read.</p>
+    <div class="acts"><button class="btn" type="button" id="saveXml">Save stations.xml</button><span class="grow"></span><button class="btn" type="button" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="impDlg">
+  <div class="sheet">
+    <h3 id="impTitle">Add these stations?</h3>
+    <ul class="implist" id="impList"></ul>
+    <div class="acts"><span class="grow"></span><button class="btn" type="button" id="impNo">Not now</button><button class="btn go" type="button" id="impYes">Add stations</button></div>
+  </div>
+</dialog>
+
+<audio id="audio" preload="none"></audio>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'radio.v1';
+const DELAYS = [2, 4, 8, 15, 30];
+const audio = $('audio');
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 5v14l11.5-7z"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>';
+const ADD_HELP = 'Paste a direct stream link, the same kind the desktop app uses.';
+
+// Settings live in this browser only (on an iPhone, the Home Screen app keeps its own copy).
+const blank = () => ({stations: [], selected: -1, shuffle: false, sort: 0, volume: 70, imports: []});
+let S = blank();
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.stations)) S = Object.assign(blank(), s); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+let running = false, retries = 0, playedOk = false, playingSince = 0;
+let retryTimer = 0, startTimer = 0, stallTimer = 0, titleTimer = 0, titleCtl = null, checkpoint = 0, toastTimer = 0;
+let heard = null, heardAt = 0, song = '', askDelete = -1, pending = null;
+const noTitles = new Set();
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const nameOf = link => link.slice(link.indexOf('://') + 3);
+// A station shows its own name (from its icy-name header, here or in the desktop app) once known, else its link.
+const label = st => st.name || nameOf(st.link);
+const JUNK = /^(unspecified name|unnamed( stream)?|no ?name|\(none\)|none|n\/a|-+|stream|radio|untitled|default|this is my server name|my station name|icecast|shoutcast)$/i;
+function cleanName(raw) {
+  let t = String(raw || '');
+  if (Array.from(t).every(c => c.charCodeAt(0) < 256)) {
+    // Header text arrives as single bytes; most stations send UTF-8.
+    try { t = new TextDecoder('utf-8', {fatal: true}).decode(Uint8Array.from(t, c => c.charCodeAt(0))); } catch (e) {}
+  }
+  t = Array.from(t, c => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ? ' ' : c).join('').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return JUNK.test(t) ? '' : t;
+}
+function learnName(st, raw) {
+  const n = cleanName(raw);
+  if (!n || n === st.name || S.stations.indexOf(st) < 0) return;
+  st.name = n; save(); render();
+}
+const keyOf = link => { try { return new URL(link).href; } catch (e) { return link; } };
+const current = () => S.stations[S.selected] || null;
+const liveSeconds = st => (st.played || 0) + (heard === st ? (Date.now() - heardAt) / 1000 : 0);
+function played(sec) {
+  const m = sec / 60;
+  if (Math.round(m * 10) / 10 < 60) return m.toFixed(1) + ' min';
+  const h = m / 60;
+  return (Math.round(h * 10) / 10 < 100 ? h.toFixed(1) : h.toFixed(0)) + ' h';
+}
+function msg(el, text, kind) { el.textContent = text; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
+
+function setStatus(text, bad, detail) {
+  $('status').textContent = text;
+  $('status').classList.toggle('bad', !!bad);
+  $('hint').textContent = detail || '';
+  $('hint').hidden = !detail;
+}
+function setSong(text) {
+  song = text || '';
+  const st = current();
+  let shown = song;
+  if (!shown) shown = !st ? 'Add a station to start listening' : !running ? 'Tap play to listen' : noTitles.has(st.link) ? 'Song titles are not available for this station' : '';
+  $('song').textContent = shown;
+  $('song').classList.toggle('dim', !song);
+  updateSession();
+}
+
+function render() {
+  const st = current(), n = S.stations.length;
+  $('name').textContent = st ? label(st) : 'radio';
+  $('count').textContent = st ? (S.selected + 1) + '/' + n : '';
+  const play = $('play');
+  play.innerHTML = running ? ICON_STOP : ICON_PLAY;
+  play.setAttribute('aria-label', running ? 'Stop' : 'Play');
+  play.classList.toggle('on', running);
+  play.disabled = !st;
+  $('next').disabled = n < 2;
+  $('shuffle').setAttribute('aria-pressed', String(!!S.shuffle));
+  $('sortNew').setAttribute('aria-pressed', String(S.sort !== 1));
+  $('sortPop').setAttribute('aria-pressed', String(S.sort === 1));
+  const order = S.stations.map((s, i) => i).reverse();
+  if (S.sort === 1) order.sort((a, b) => liveSeconds(S.stations[b]) - liveSeconds(S.stations[a]));
+  $('list').innerHTML = n ? order.map(i => {
+    const s = S.stations[i], cur = i === S.selected, name = esc(label(s));
+    const tail = askDelete === i
+      ? '<span class="ask">Delete?<button class="btn small no" type="button" data-act="yes" data-i="' + i + '">Delete</button><button class="btn small" type="button" data-act="no">Keep</button></span>'
+      : '<button class="icon" type="button" data-act="del" data-i="' + i + '" aria-label="Delete ' + name + '">' + ICON_DEL + '</button>';
+    return '<li class="row' + (cur ? ' cur' : '') + '"><button class="pick" type="button" data-act="pick" data-i="' + i + '" aria-label="' + name + ', ' + played(liveSeconds(s)) + '"' + (cur ? ' aria-current="true"' : '') + '><span class="t">' + played(liveSeconds(s)) + '</span><span class="n" title="' + esc(s.link) + '">' + name + '</span></button>' + tail + '</li>';
+  }).join('') : '<li class="empty"><span>No stations yet. Add a stream link, or bring your stations over from the desktop app.</span><span class="acts"><button class="btn go" type="button" data-act="add">Add a station</button><button class="btn" type="button" data-act="io">Import from desktop</button></span></li>';
+  updateSession();
+}
+function idle() { setSong(''); setStatus(current() ? 'READY' : 'TAP + TO ADD A STATION'); }
+
+// Playback, with the desktop app's reconnect rules: up to 5 tries, 2 to 30 s apart, once a station has played.
+function start() { clearTimeout(retryTimer); retryTimer = 0; retries = 0; startStream(); }
+function startStream() {
+  const st = current();
+  if (!st) return;
+  halt();
+  running = true; playedOk = false; askDelete = -1;
+  render(); setSong('');
+  setStatus(retries ? 'RECONNECTING (' + retries + '/' + DELAYS.length + ')' : 'CONNECTING');
+  audio.src = st.link;
+  audio.volume = S.volume / 100;
+  const p = audio.play();
+  if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError' && running) end('TAP PLAY TO START', true, 'The browser needs a tap before it plays sound.'); });
+  startTimer = setTimeout(() => fail('CONNECTION TIMED OUT', 'No audio arrived within 25 seconds.'), 25000);
+  titleTimer = setTimeout(pollTitle, 1200);
+}
+function halt() {
+  clearTimeout(startTimer); clearTimeout(stallTimer); clearTimeout(titleTimer); titleTimer = 0;
+  if (titleCtl) { titleCtl.abort(); titleCtl = null; }
+  listen(false);
+  running = false;
+  if (audio.getAttribute('src')) { audio.removeAttribute('src'); audio.load(); }
+}
+function end(text, bad, detail) {
+  clearTimeout(retryTimer); retryTimer = 0; retries = 0;
+  halt(); render(); setSong(''); setStatus(text, bad, detail);
+}
+function fail(text, detail) {
+  if (!running) return;
+  if (tryReconnect(text)) return;
+  end(text, true, detail);
+}
+function tryReconnect(reason) {
+  if (!current() || (!playedOk && retries === 0)) return false;
+  if (playedOk && Date.now() - playingSince >= 20000) retries = 0;
+  if (retries >= DELAYS.length) return false;
+  const d = DELAYS[retries++];
+  halt(); running = true; render(); setSong('');
+  setStatus('CONNECTION LOST, RETRYING IN ' + d + ' S', false, 'Attempt ' + retries + ' of ' + DELAYS.length + ' (' + reason.toLowerCase() + ').');
+  retryTimer = setTimeout(() => { retryTimer = 0; if (running) startStream(); }, d * 1000);
+  return true;
+}
+audio.addEventListener('playing', () => {
+  if (!running) return;
+  clearTimeout(startTimer); clearTimeout(stallTimer);
+  if (!playedOk) { playedOk = true; playingSince = Date.now(); }
+  setStatus('PLAYING'); listen(true); render();
+});
+audio.addEventListener('waiting', () => {
+  if (!running || !playedOk) return;
+  setStatus('BUFFERING'); listen(false);
+  clearTimeout(stallTimer);
+  stallTimer = setTimeout(() => fail('CONNECTION LOST', 'No audio for 15 seconds.'), 15000);
+});
+audio.addEventListener('error', () => {
+  if (!running || !audio.getAttribute('src')) return;
+  const code = audio.error ? audio.error.code : 0;
+  if (playedOk || retries) fail('CONNECTION LOST', 'The stream stopped.');
+  else if (location.protocol === 'https:' && /^http:/i.test(audio.getAttribute('src'))) fail('CANNOT PLAY THIS LINK', 'It starts with http://, which this secure page may not play. Use the station\'s https:// link if it has one.');
+  else if (code === 2) fail('CANNOT CONNECT TO STATION', 'Check the link and the internet connection.');
+  else fail('CANNOT PLAY THIS LINK', 'It may be broken, a web page or a playlist file rather than a direct stream.');
+});
+audio.addEventListener('ended', () => fail('STREAM ENDED', 'The station ended the stream.'));
+// Paused by the system (a call, another app's audio, headphones unplugged) rather than by this page: a live stream can't resume, so stop.
+audio.addEventListener('pause', () => { if (running && audio.paused && !audio.ended && audio.getAttribute('src')) end('STOPPED'); });
+
+function listen(on) {
+  const st = on ? current() : null;
+  if (heard === st) return;
+  if (heard) { heard.played = (heard.played || 0) + (Date.now() - heardAt) / 1000; heard.last = new Date().toISOString(); save(); }
+  heard = st; heardAt = Date.now();
+  clearInterval(checkpoint);
+  if (heard) checkpoint = setInterval(() => { listen(false); listen(true); render(); }, 60000);
+}
+function step(dir) {
+  const n = S.stations.length;
+  if (n < 2) return;
+  S.selected = S.shuffle ? (S.selected + 1 + Math.floor(Math.random() * (n - 1))) % n : (S.selected + dir + n) % n;
+  save();
+  if (running) start(); else { render(); idle(); }
+}
+function pick(i) {
+  const same = i === S.selected;
+  S.selected = i; save();
+  if (!running || !same) start(); else render();
+}
+function remove(i) {
+  const st = S.stations[i];
+  if (!st) return;
+  const cur = current();
+  if (cur === st) end('READY');
+  S.stations.splice(i, 1);
+  S.selected = cur === st ? Math.min(S.selected, S.stations.length - 1) : S.stations.indexOf(cur);
+  askDelete = -1; save(); render();
+  if (!running) idle();
+}
+
+// Song titles: read the stream's ICY metadata in a short separate request. Works when the station allows it (CORS).
+const PAT = Array.from("StreamTitle='", c => c.charCodeAt(0));
+function find(buf, pat, from) {
+  outer: for (let i = from; i <= buf.length - pat.length; i++) {
+    for (let j = 0; j < pat.length; j++) if (buf[i + j] !== pat[j]) continue outer;
+    return i;
+  }
+  return -1;
+}
+function decodeTitle(bytes) {
+  let t;
+  try { t = new TextDecoder('utf-8', {fatal: true}).decode(bytes); } catch (e) { t = new TextDecoder('windows-1252').decode(bytes); }
+  const d = document.createElement('textarea');
+  d.innerHTML = t;
+  return d.value.replace(/[\r\n]+/g, ' ').trim();
+}
+async function readTitle(link, signal, onName) {
+  const res = await fetch(link, {headers: {'Icy-MetaData': '1'}, cache: 'no-store', signal});
+  if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+  onName(res.headers.get('icy-name'));   // readable only if the station exposes it
+  const reader = res.body.getReader();
+  let buf = new Uint8Array(0), total = 0;
+  try {
+    while (total < 262144) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.length;
+      const joined = new Uint8Array(buf.length + part.value.length);
+      joined.set(buf); joined.set(part.value, buf.length); buf = joined;
+      const at = find(buf, PAT, 0);
+      if (at < 0) { if (buf.length > 32) buf = buf.slice(buf.length - 32); continue; }
+      if (at > 0) buf = buf.slice(at);
+      const stop = find(buf, [39, 59], PAT.length);
+      if (stop >= 0) return decodeTitle(buf.subarray(PAT.length, stop));
+      if (buf.length > 8192) return null;
+    }
+    return null;
+  } finally { reader.cancel().catch(() => {}); }
+}
+async function pollTitle() {
+  titleTimer = 0;
+  const st = current();
+  if (!running || !st || noTitles.has(st.link) || document.hidden) return;
+  if (location.protocol === 'https:' && /^http:/i.test(st.link)) { noTitles.add(st.link); setSong(song); return; }
+  const ctl = new AbortController();
+  titleCtl = ctl;
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  let title, failed = false;
+  try { title = await readTitle(st.link, ctl.signal, n => learnName(st, n)); } catch (e) { failed = !ctl.signal.aborted; }
+  clearTimeout(timer);
+  if (titleCtl !== ctl) return;
+  titleCtl = null;
+  if (failed || title === null) noTitles.add(st.link);
+  else if (title !== undefined && title !== song) setSong(title);
+  if (noTitles.has(st.link)) setSong(song);
+  else titleTimer = setTimeout(pollTitle, 25000);
+}
+
+// Lock screen and Control Center.
+const MS = 'mediaSession' in navigator ? navigator.mediaSession : null;
+function updateSession() {
+  if (!MS) return;
+  const st = current(), station = st ? label(st) : 'radio', dash = song.indexOf(' - ');
+  try {
+    MS.metadata = new MediaMetadata({title: song ? (dash > 0 ? song.slice(dash + 3) : song) : station, artist: song ? (dash > 0 ? song.slice(0, dash) : station) : 'radio', album: song ? station : '', artwork: [{src: 'icon-512.png', sizes: '512x512', type: 'image/png'}]});
+    MS.playbackState = running ? 'playing' : 'none';
+  } catch (e) {}
+}
+if (MS) for (const [act, fn] of [['play', () => { if (!running) start(); }], ['pause', () => end('STOPPED')], ['stop', () => end('STOPPED')], ['nexttrack', () => step(1)], ['previoustrack', () => step(-1)]]) {
+  try { MS.setActionHandler(act, fn); } catch (e) {}
+}
+
+// Adding stations, with the same checks as the desktop app.
+function check(text) {
+  const t = String(text || '').trim().replace(/^["'<]+|["'>]+$/g, '').trim();
+  if (!t) return {err: 'Nothing to add. Paste a direct stream link beginning with http:// or https://.'};
+  if (/\s/.test(t)) return {err: 'That is more than one line. Paste a single stream link.'};
+  let u = null;
+  try { u = new URL(t); } catch (e) {}
+  if (!u || !/^https?:$/.test(u.protocol) || !u.hostname) return {err: 'That is not a stream link. Links begin with http:// or https://.'};
+  if (/\.(pls|m3u)$/i.test(u.pathname)) return {err: 'That is a playlist file. Open it and use the http(s) link inside instead.'};
+  return {link: t, key: u.href};
+}
+function add(text) {
+  const c = check(text);
+  if (c.err) return c;
+  const dup = S.stations.find(s => keyOf(s.link) === c.key);
+  if (dup) return {err: 'This station is already saved: ' + label(dup)};
+  S.stations.push({link: c.link, played: 0, last: ''});
+  if (S.selected < 0) S.selected = S.stations.length - 1;
+  save(); render();
+  if (!running) idle();
+  return {warn: location.protocol === 'https:' && /^http:/i.test(c.link) ? ' It starts with http://, which a secure page may not be allowed to play; use the https:// link if the station has one.' : ''};
+}
+function openAdd(prefill) {
+  $('addUrl').value = prefill || '';
+  msg($('addMsg'), ADD_HELP);
+  $('addDlg').showModal();
+}
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const r = add($('addUrl').value);
+  if (r.err) return msg($('addMsg'), r.err, 'bad');
+  $('addDlg').close();
+  toast('Station added.' + r.warn);
+});
+$('pasteBtn').addEventListener('click', async () => {
+  try { $('addUrl').value = (await navigator.clipboard.readText()).trim(); msg($('addMsg'), 'Pasted. Tap Add to save it.'); }
+  catch (e) { msg($('addMsg'), 'Could not read the clipboard. Tap the box and choose Paste.', 'bad'); }
+});
+// On a computer, Ctrl+V anywhere adds the copied link, like the desktop app.
+document.addEventListener('paste', e => {
+  const el = document.activeElement;
+  if (document.querySelector('dialog[open]') || (el && /^(INPUT|TEXTAREA)$/.test(el.tagName))) return;
+  const t = e.clipboardData ? e.clipboardData.getData('text') : '';
+  if (!t) return;
+  e.preventDefault();
+  const r = add(t);
+  if (r.err) { openAdd(t.trim()); msg($('addMsg'), r.err, 'bad'); } else toast('Station added.' + r.warn);
+});
+
+// Import, send and back up.
+function parseStations(text) {
+  text = String(text || '');
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  text = text.trim();
+  if (!text) throw new Error('Nothing to import. Choose the file or paste its text first.');
+  const link = text.match(/#import=([A-Za-z0-9_-]+)/);
+  if (link) return decodePayload(link[1]);
+  if (text[0] === '<') {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('That is not a readable stations.xml file.');
+    const one = (el, tag) => { const x = el.getElementsByTagName(tag)[0]; return x ? x.textContent.trim() : ''; };
+    const stations = Array.from(doc.getElementsByTagName('Station')).map(el => ({link: one(el, 'Link'), name: one(el, 'StationName'), played: parseFloat(one(el, 'PlayedSeconds')) || 0, last: one(el, 'LastPlayedUtc')}));
+    if (!stations.length) throw new Error('No stations found in that file.');
+    const sel = parseInt(one(doc, 'Selected'), 10);
+    return {stations, selected: isNaN(sel) ? -1 : sel};
+  }
+  const links = text.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+  if (!links.length) throw new Error('No stream links found in that text.');
+  return {stations: links.map(l => ({link: l, played: 0, last: ''})), selected: -1};
+}
+function merge(res) {
+  let added = 0, dup = 0, bad = 0;
+  const want = res.stations[res.selected] ? keyOf(res.stations[res.selected].link) : null;
+  for (const s of res.stations) {
+    const c = check(s.link);
+    if (c.err) { bad++; continue; }
+    const ex = S.stations.find(x => keyOf(x.link) === c.key);
+    const name = cleanName(s.name);
+    if (ex) { ex.played = Math.max(ex.played || 0, s.played || 0); if (name && !ex.name) ex.name = name; dup++; continue; }
+    S.stations.push({link: c.link, name, played: s.played || 0, last: s.last || ''});
+    added++;
+  }
+  if (S.selected < 0 && S.stations.length) S.selected = Math.max(0, want ? S.stations.findIndex(x => keyOf(x.link) === want) : 0);
+  save(); render();
+  if (!running) idle();
+  return {added, dup, bad};
+}
+function report(r) {
+  const parts = [];
+  if (r.added) parts.push('Added ' + r.added + (r.added === 1 ? ' station.' : ' stations.'));
+  if (r.dup) parts.push(r.dup + (r.dup === 1 ? ' was' : ' were') + ' already saved.');
+  if (r.bad) parts.push(r.bad + (r.bad === 1 ? ' entry was' : ' entries were') + ' not a usable link.');
+  msg($('ioMsg'), parts.join(' ') || 'No stations found.', r.added ? 'ok' : r.dup ? '' : 'bad');
+}
+function b64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64(text) { let s = text.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+function sendLink() {
+  const data = {v: 1, sel: S.selected, s: S.stations.map(x => x.name ? [x.link, Math.round(x.played || 0), x.name] : [x.link, Math.round(x.played || 0)])};
+  return location.href.split('#')[0] + '#import=' + b64(new TextEncoder().encode(JSON.stringify(data)));
+}
+function decodePayload(p) {
+  let o = null;
+  try { o = JSON.parse(new TextDecoder().decode(unb64(p))); } catch (e) {}
+  if (!o || !Array.isArray(o.s)) throw new Error('That send link is damaged or incomplete.');
+  return {stations: o.s.map(a => ({link: String(a[0] || ''), played: +a[1] || 0, name: a[2] ? String(a[2]) : '', last: ''})), selected: typeof o.sel === 'number' ? o.sel : -1, id: p};
+}
+function toXml() {
+  const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return '<?xml version="1.0"?>\r\n<RadioSettings xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\r\n  <Stations>\r\n' +
+    S.stations.map(s => '    <Station>\r\n      <PlayedSeconds>' + (+s.played || 0) + '</PlayedSeconds>\r\n      <LastPlayedUtc>' + x(s.last || '0001-01-01T00:00:00') + '</LastPlayedUtc>\r\n      <Link>' + x(s.link) + '</Link>\r\n' + (s.name ? '      <StationName>' + x(s.name) + '</StationName>\r\n' : '') + '    </Station>\r\n').join('') +
+    '  </Stations>\r\n  <Selected>' + S.selected + '</Selected>\r\n  <Volume>' + S.volume + '</Volume>\r\n  <Shuffle>' + !!S.shuffle + '</Shuffle>\r\n  <StayOnTop>false</StayOnTop>\r\n  <SortOrder>' + (S.sort === 1 ? 1 : 0) + '</SortOrder>\r\n</RadioSettings>\r\n';
+}
+let qrLib = null;
+function loadQr() {
+  if (window.qrcode) return Promise.resolve();
+  return qrLib || (qrLib = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+    s.onload = ok;
+    s.onerror = () => { qrLib = null; s.remove(); no(new Error('Could not load the code maker. Check the internet connection, or use Copy link.')); };
+    document.head.appendChild(s);
+  }));
+}
+$('ioBtn').addEventListener('click', () => { msg($('ioMsg'), ''); msg($('sendMsg'), ''); $('qr').hidden = true; $('ioDlg').showModal(); });
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try { report(merge(parseStations(await f.text()))); } catch (err) { msg($('ioMsg'), err.message, 'bad'); }
+});
+$('importText').addEventListener('click', () => {
+  try { const r = merge(parseStations($('pasteBox').value)); report(r); if (r.added || r.dup) $('pasteBox').value = ''; }
+  catch (err) { msg($('ioMsg'), err.message, 'bad'); }
+});
+$('qrBtn').addEventListener('click', async () => {
+  if (!S.stations.length) return msg($('sendMsg'), 'There are no stations to send yet. Import them first.', 'bad');
+  try {
+    await loadQr();
+    const q = window.qrcode(0, 'L');
+    q.addData(sendLink());
+    q.make();
+    const img = new Image();
+    img.alt = 'Code to scan with the iPhone camera';
+    img.src = q.createDataURL(6, 2);
+    $('qr').replaceChildren(img);
+    $('qr').hidden = false;
+    msg($('sendMsg'), 'Scan it with the iPhone camera, then tap the link that appears.', 'ok');
+  } catch (e) {
+    const text = String(e && e.message || e);
+    $('qr').hidden = true;
+    msg($('sendMsg'), /overflow/i.test(text) ? 'Too many stations for one code. Use Copy link, or the stations.xml file.' : text, 'bad');
+  }
+});
+$('copyLink').addEventListener('click', async () => {
+  if (!S.stations.length) return msg($('sendMsg'), 'There are no stations to send yet. Import them first.', 'bad');
+  try { await navigator.clipboard.writeText(sendLink()); msg($('sendMsg'), 'Link copied. Open it on the iPhone, for example by sending it to yourself.', 'ok'); }
+  catch (e) { msg($('sendMsg'), 'Could not copy the link.', 'bad'); }
+});
+$('saveXml').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([toXml()], {type: 'application/xml'}));
+  a.download = 'stations.xml';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+});
+// A send link (#import=...) asks once per browser, then is remembered so the same link never adds deleted stations back.
+function checkHash() {
+  const m = /^#import=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (!m || S.imports.indexOf(m[1]) >= 0 || $('impDlg').open) return;
+  try { pending = decodePayload(m[1]); } catch (e) { toast(e.message); return; }
+  const fresh = pending.stations.filter(s => !S.stations.some(x => keyOf(x.link) === keyOf(s.link))).length;
+  $('impTitle').textContent = fresh ? 'Add ' + fresh + (fresh === 1 ? ' station' : ' stations') + ' from your computer?' : 'These stations are already here';
+  $('impList').innerHTML = pending.stations.map(s => '<li>' + esc(s.name || nameOf(s.link)) + '</li>').join('');
+  $('impYes').hidden = !fresh;
+  $('impNo').textContent = fresh ? 'Not now' : 'OK';
+  $('impDlg').showModal();
+}
+function doneImport(yes) {
+  const p = pending;
+  pending = null;
+  if (p) {
+    if (yes) { const r = merge(p); toast(r.added ? 'Added ' + r.added + (r.added === 1 ? ' station' : ' stations') : 'Nothing new to add'); }
+    S.imports = S.imports.concat(p.id).slice(-20);
+    save();
+  }
+  if ($('impDlg').open) $('impDlg').close();
+}
+$('impYes').addEventListener('click', () => doneImport(true));
+$('impNo').addEventListener('click', () => doneImport(false));
+$('impDlg').addEventListener('close', () => { if (pending) doneImport(false); });
+window.addEventListener('hashchange', checkHash);
+
+// Keys, list and dialogs.
+$('play').addEventListener('click', () => { if (running) end('STOPPED'); else start(); });
+$('next').addEventListener('click', () => step(1));
+$('shuffle').addEventListener('click', () => { S.shuffle = !S.shuffle; save(); render(); });
+$('sortNew').addEventListener('click', () => { S.sort = 0; save(); render(); });
+$('sortPop').addEventListener('click', () => { S.sort = 1; save(); render(); });
+$('addBtn').addEventListener('click', () => openAdd());
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const i = +b.dataset.i, act = b.dataset.act;
+  if (act === 'pick') { askDelete = -1; pick(i); }
+  else if (act === 'del') { askDelete = i; render(); }
+  else if (act === 'no') { askDelete = -1; render(); }
+  else if (act === 'yes') remove(i);
+  else if (act === 'add') openAdd();
+  else if (act === 'io') $('ioBtn').click();
+});
+for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (heard) { listen(false); listen(true); } }
+  else if (running && !titleTimer && !titleCtl) pollTitle();
+});
+
+// Volume: iPhones only allow the hardware buttons, so the slider shows elsewhere.
+const volOk = (() => { try { const a = document.createElement('audio'); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch (e) { return false; } })();
+const vol = $('vol');
+function showVol() { vol.value = S.volume; vol.style.setProperty('--p', S.volume + '%'); }
+vol.addEventListener('input', () => { S.volume = +vol.value; audio.volume = S.volume / 100; showVol(); save(); });
+$('volRow').hidden = !volOk;
+showVol();
+
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+$('install').hidden = !(ios && !standalone);
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+render(); idle(); checkHash();
+}
+</script>
+</body>
+</html>

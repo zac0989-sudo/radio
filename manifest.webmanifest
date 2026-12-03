@@ -1,0 +1,13 @@
+{
+  "name": "radio",
+  "short_name": "radio",
+  "description": "Internet radio player, the phone version of the radio desktop app.",
+  "display": "standalone",
+  "scope": "./",
+  "background_color": "#1e211f",
+  "theme_color": "#1e211f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
