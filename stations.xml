@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<RadioSettings xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Stations>
+    <Station>
+      <PlayedSeconds>123.3109163</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:15:32.9488799Z</LastPlayedUtc>
+      <Link>https://nonstopcasiopea.radioca.st</Link>
+      <StationName>Nonstop Casiopea</StationName>
+    </Station>
+    <Station>
+      <PlayedSeconds>1666.1651163</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:14:22.8067721Z</LastPlayedUtc>
+      <Link>https://server-26.stream-server.nl/stream/northseagroove/stream</Link>
+      <StationName>North Sea Groove</StationName>
+    </Station>
+    <Station>
+      <PlayedSeconds>586.5055687</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:26:33.5389454Z</LastPlayedUtc>
+      <Link>https://relay1.swissgroove.ch/;</Link>
+      <StationName>The worldâ s #1 for jazz, funk, soul, world, latin, lounge &amp; nu grooves</StationName>
+    </Station>
+    <Station>
+      <PlayedSeconds>185.01441699999992</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:16:33.8363168Z</LastPlayedUtc>
+      <Link>https://ice5.somafm.com/beatblender-128-aac</Link>
+      <StationName>Beat Blender: A late night blend of deep-house &amp; downtempo chill. [SomaFM]</StationName>
+    </Station>
+    <Station>
+      <PlayedSeconds>536.1966571</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:16:30.5289032Z</LastPlayedUtc>
+      <Link>https://knkx-live-a.edge.audiocdn.com/6285_128k</Link>
+      <StationName />
+    </Station>
+    <Station>
+      <PlayedSeconds>165.4077867</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:14:29.8334917Z</LastPlayedUtc>
+      <Link>https://listen.radioking.com/radio/523747/stream/582004</Link>
+      <StationName>iFusion Radio</StationName>
+    </Station>
+    <Station>
+      <PlayedSeconds>208.6061985</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:16:36.6168498Z</LastPlayedUtc>
+      <Link>https://kathy.torontocast.com:3330/;</Link>
+      <StationName>Jazz Sakura - asia DREAM radio -</StationName>
+    </Station>
+    <Station>
+      <PlayedSeconds>71.75655549999999</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:13:30.6076677Z</LastPlayedUtc>
+      <Link>https://radio.criminaltribe.is/stream.ogg</Link>
+      <StationName>Criminal Tribe</StationName>
+    </Station>
+    <Station>
+      <PlayedSeconds>60.4650042</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:16:00.9932408Z</LastPlayedUtc>
+      <Link>https://ice5.somafm.com/secretagent-128-mp3</Link>
+      <StationName>Secret Agent: The soundtrack for your stylish, mysterious, dangerous life. For Spys and P.I.'s too! [SomaFM]</StationName>
+    </Station>
+    <Station>
+      <PlayedSeconds>195.9070288</PlayedSeconds>
+      <LastPlayedUtc>2026-12-04T01:23:09.0967282Z</LastPlayedUtc>
+      <Link>http://icyrelay.181.fm/181-acidjazz_128k.mp3</Link>
+      <StationName>181.FM Acid Jazz</StationName>
+    </Station>
+  </Stations>
+  <Selected>2</Selected>
+  <Volume>15</Volume>
+  <Shuffle>false</Shuffle>
+  <StayOnTop>true</StayOnTop>
+  <SortOrder>1</SortOrder>
+</RadioSettings>

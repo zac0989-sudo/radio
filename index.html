@@ -48,10 +48,13 @@ ul{list-style:none;margin:0;padding:0}
 <input type="file" id="file" hidden>
 <script>
 'use strict';
-// One page: open a stations.xml, list its stations by play time, tap one to go to its link.
-const KEY = 'radio.stations';
+// One page: the stations from stations.xml, by play time; tap one to go to its link. The list comes from the
+// stations.xml uploaded next to this page when there is one, otherwise from a file opened with the button.
+const KEY = 'radio.stations', SITE = 'radio.fromSite';
 const $ = id => document.getElementById(id);
 let stations = load();
+let site = localStorage.getItem(SITE) === '1';
+let checked = false;   // the site has been asked for its stations.xml (until then no "open a file" screen flashes up)
 
 function safe(link) {
   try { const u = new URL(link); return u.protocol === 'http:' || u.protocol === 'https:'; } catch (e) { return false; }
@@ -69,7 +72,9 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(stations)); } c
 
 // Most played first; stations with the same time newest first, as the desktop app lists them.
 function parse(text) {
-  text = String(text || '').replace(/^﻿/, '').trim();
+  text = String(text || '');
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);   // the byte-order mark Windows writes
+  text = text.trim();
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (!text || doc.getElementsByTagName('parsererror').length || doc.documentElement.nodeName !== 'RadioSettings')
     throw new Error("That file isn't a stations.xml from the radio app.");
@@ -84,7 +89,7 @@ function parse(text) {
 
 function render() {
   const has = stations.length > 0;
-  $('empty').hidden = has; $('list').hidden = !has; $('foot').hidden = !has;
+  $('empty').hidden = has || !checked; $('list').hidden = !has; $('foot').hidden = !has || site;
   $('list').replaceChildren(...stations.map(s => {
     const a = document.createElement('a');
     a.href = s.link;
@@ -108,7 +113,31 @@ $('file').addEventListener('change', () => {
   }).catch(e => note(e && e.message && /stations/.test(e.message) ? e.message : "Couldn't read that file.", true));
 });
 
+// Loads the stations.xml on the site, fresh each time (not a cached copy), so a newly uploaded one shows up at once.
+// None there: the button stays. Offline: the saved list stays.
+function fromSite() {
+  fetch('stations.xml?t=' + Date.now(), {cache: 'no-store'}).then(r => {
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('unavailable');
+    return r.text();
+  }).then(text => {
+    if (text === null) {
+      site = false;
+    } else {
+      try {
+        stations = parse(text); site = true; save(); note('');
+      } catch (e) {
+        site = false; note("The stations.xml on the site couldn't be read. Upload it again from the PC.", true);
+      }
+    }
+    try { localStorage.setItem(SITE, site ? '1' : '0'); } catch (e) {}
+    checked = true; render();
+  }).catch(() => { checked = true; render(); });
+}
+
 render();
+fromSite();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fromSite(); });   // back to the app: pick up any update
 
 // The earlier version installed an offline helper; remove it and its saved copies so only this page is used.
 if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
