@@ -87,15 +87,24 @@ function parse(text) {
   return list.map(s => ({name: s.name, link: s.link, played: s.played}));
 }
 
+// The address Safari is sent to. A link to a server's front page (nothing after the host) gets ";" added: that is how
+// Shoutcast servers tell a browser apart from a radio player, so without it a browser gets the station's web page.
+function playable(link) {
+  try { const u = new URL(link); if (u.pathname === '/' && !u.search && !u.hash) return u.origin + '/;'; } catch (e) {}
+  return link;
+}
+
 function render() {
   const has = stations.length > 0;
   $('empty').hidden = has || !checked; $('list').hidden = !has; $('foot').hidden = !has || site;
-  $('list').replaceChildren(...stations.map(s => {
+  const list = $('list');
+  list.textContent = '';
+  for (const s of stations) {
     const a = document.createElement('a');
-    a.href = s.link;
+    a.href = playable(s.link);
     a.textContent = s.name || s.link.replace(/^https?:\/\//i, '').replace(/\/$/, '');
-    const li = document.createElement('li'); li.append(a); return li;
-  }));
+    const li = document.createElement('li'); li.appendChild(a); list.appendChild(li);
+  }
 }
 function note(text, bad) {
   for (const p of document.querySelectorAll('.note')) { p.textContent = text; p.classList.toggle('bad', !!bad); }
@@ -115,14 +124,17 @@ $('file').addEventListener('change', () => {
 
 // Loads the stations.xml on the site, fresh each time (not a cached copy), so a newly uploaded one shows up at once.
 // None there: the button stays. Offline: the saved list stays.
+let asked = 0;   // only the latest request counts: an earlier one that answers late is ignored
 function fromSite() {
+  const mine = ++asked;
   fetch('stations.xml?t=' + Date.now(), {cache: 'no-store'}).then(r => {
     if (r.status === 404) return null;
     if (!r.ok) throw new Error('unavailable');
     return r.text();
   }).then(text => {
+    if (mine !== asked) return;
     if (text === null) {
-      site = false;
+      site = false; note('');
     } else {
       try {
         stations = parse(text); site = true; save(); note('');
